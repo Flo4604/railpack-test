@@ -1,22 +1,44 @@
 # railpack-test
 
-Tiny Node app to verify Railpack **build-time env vars** are baked into the image
-and visible at runtime.
+A small **pnpm monorepo** that reproduces why deploying a single app from a
+monorepo on Railpack fails today — and why a **custom build command**
+(ENG-2987 / PR #6583) fixes it.
 
-- `build.js` runs during `npm run build` (railpack build step). It reads
-  `BUILD_GREETING` from the build env and writes it to `built-info.json`.
-- `server.js` runs during `npm start`. It serves the baked value on `/`.
+## The apps
 
-## What to set
+- `apps/api` — the app we actually want to deploy. No required build-time env
+  vars. Also serves the build-env-var check on `/` (reads `BUILD_GREETING`).
+- `apps/web` — a sibling app that **requires** 3 build-time env vars
+  (`DATABASE_URL`, `NEXT_PUBLIC_API_URL`, `SESSION_SECRET`). If any is missing
+  its build exits non-zero. These envs have nothing to do with the API.
 
-Set a build env var named `BUILD_GREETING` when deploying. Then open `/`:
+## The problem (build fails without the change)
 
-```json
-{
-  "message": "railpack-test is running",
-  "buildTime": { "buildGreeting": "<your value>", "builtAt": "..." },
-  "runtime": { "buildGreeting": "..." }
-}
+Railpack auto-detects the root `build` script, which is `pnpm -r build` — it
+builds **every** app in the workspace. So deploying the API still drags `web`
+into the build, and `web` dies because its 3 envs aren't set:
+
+```
+pnpm build
+# apps/web build: [@repo/web] build failed: missing required env var(s): ...
+# ELIFECYCLE Command failed with exit code 1
 ```
 
-If `buildTime.buildGreeting` shows your value, build env vars work.
+There is no way to set those envs for `web` without polluting the API
+deployment — and you shouldn't have to. You just want to build the API.
+
+## The fix (custom build command)
+
+Set the build command to target only the app you're deploying:
+
+```
+pnpm --filter @repo/api build
+# apps/api build: Baked build info: { ... }   exit 0
+```
+
+Now only the API builds, `web` is never touched, and the deploy succeeds.
+
+> Note on syntax: use `pnpm --filter @repo/api build` (filter **before** the
+> script). `pnpm build --filter @repo/api` does **not** work — pnpm treats
+> `--filter @repo/api` as args to the root `build` script rather than a filter,
+> so it still runs `pnpm -r build` and `web` fails again.
