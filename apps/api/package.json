@@ -1,0 +1,10 @@
+{
+  "name": "@repo/api",
+  "version": "1.0.0",
+  "description": "The app we actually want to deploy. Has no required build-time env vars.",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "start": "node server.js"
+  }
+}

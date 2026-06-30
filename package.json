@@ -1,10 +1,10 @@
 {
   "name": "railpack-test",
   "version": "1.0.0",
-  "description": "Tiny app to verify Railpack build-time env vars are baked in and visible at runtime.",
+  "description": "Monorepo to reproduce why deploying one app needs a custom build command on Railpack.",
   "private": true,
   "scripts": {
-    "build": "node build.js",
-    "start": "node server.js"
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @repo/api start"
   }
 }

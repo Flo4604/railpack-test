@@ -1,0 +1,9 @@
+{
+  "name": "@repo/web",
+  "version": "1.0.0",
+  "description": "A sibling app that REQUIRES 3 build-time env vars. Unrelated to the API.",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  }
+}
